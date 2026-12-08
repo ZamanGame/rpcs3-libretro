@@ -1,0 +1,41 @@
+name: Merge upstream RPCS3 into libretro
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: 'RPCS3 ref to merge (master or a tag)'
+        type: string
+        default: master
+permissions:
+  contents: write
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Configure git
+        run: |
+          git config user.name "ZamanGames bot"
+          git config user.email "bot@zamangames.invalid"
+      - name: Fetch upstream
+        run: |
+          git remote add upstream https://github.com/RPCS3/rpcs3.git
+          git fetch --no-tags upstream ${{ inputs.upstream_ref }}
+      - name: Merge
+        id: merge
+        run: |
+          set +e
+          git merge --no-edit FETCH_HEAD > /tmp/merge.log 2>&1
+          code=$?
+          echo "code=$code"
+          tail -60 /tmp/merge.log
+          if [ $code -ne 0 ]; then
+            echo "conflicts:" >> $GITHUB_STEP_SUMMARY
+            git diff --name-only --diff-filter=U | tee -a $GITHUB_STEP_SUMMARY
+            exit $code
+          fi
+      - name: Push
+        run: git push origin HEAD:${{ github.ref_name }}
