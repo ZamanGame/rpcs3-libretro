@@ -30,8 +30,13 @@ jobs:
             echo "=== picking $c"
             git cherry-pick -m 1 -x $c > /tmp/pick.log 2>&1
             code=$?
-            tail -15 /tmp/pick.log
+            tail -12 /tmp/pick.log
             if [ $code -ne 0 ]; then
+              if grep -q "previous cherry-pick is now empty" /tmp/pick.log; then
+                echo "already in this branch: $c"
+                git cherry-pick --skip >/dev/null 2>&1
+                continue
+              fi
               echo "conflicted in:"
               git diff --name-only --diff-filter=U
               echo "##[error]cherry-pick $c needs a human decision"
