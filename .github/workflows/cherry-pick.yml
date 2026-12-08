@@ -1,0 +1,43 @@
+name: Cherry-pick upstream fixes into libretro
+on:
+  workflow_dispatch:
+    inputs:
+      commits:
+        description: 'Space separated RPCS3 commit SHAs to pick, oldest first'
+        type: string
+        default: '7c3d7c7a23caa5b23a1f497c5135716a9af758f8 b94078bed10ccdb86c5e4b9f73bff8f479089fa4 46be76f751026674bd5dd0b0842ab9d9656c5538'
+permissions:
+  contents: write
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Configure git
+        run: |
+          git config user.name "ZamanGames bot"
+          git config user.email "bot@zamangames.invalid"
+      - name: Fetch the commits from RPCS3
+        run: |
+          git remote add upstream https://github.com/RPCS3/rpcs3.git
+          for c in ${{ inputs.commits }}; do git fetch --no-tags upstream $c; done
+      - name: Pick them one by one
+        run: |
+          set +e
+          for c in ${{ inputs.commits }}; do
+            echo "=== picking $c"
+            git cherry-pick -m 1 -x $c > /tmp/pick.log 2>&1
+            code=$?
+            tail -15 /tmp/pick.log
+            if [ $code -ne 0 ]; then
+              echo "conflicted in:"
+              git diff --name-only --diff-filter=U
+              echo "##[error]cherry-pick $c needs a human decision"
+              exit 1
+            fi
+          done
+          git log --oneline -4
+      - name: Push
+        run: git push origin HEAD:libretro
