@@ -936,6 +936,13 @@ error_code cellGameDataCheck(u32 type, vm::cptr<char> dirName, vm::ptr<CellGameC
 		if (psf_error != psf::error::stream)
 		{
 			init.cancel();
+			// A game-data folder (CATEGORY='GD') answers "is there an HDD install of this title?" with a
+			// plain no on the console. Returning BROKEN made the guest turn it into "Game data is corrupt"
+			// (WWE 2K17, BLUS31599, 2026-12-09). Type 2 only: the game-data and disc checks keep BROKEN.
+			if (type == CELL_GAME_GAMETYPE_HDD)
+			{
+				return {CELL_GAME_ERROR_NOTFOUND, "CATEGORY='%s'", cat};
+			}
 			return {CELL_GAME_ERROR_BROKEN, "psf::error='%s', type='%d' CATEGORY='%s'", psf_error, type, cat};
 		}
 	}
