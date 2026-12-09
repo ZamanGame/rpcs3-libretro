@@ -933,6 +933,10 @@ error_code cellGameDataCheck(u32 type, vm::cptr<char> dirName, vm::ptr<CellGameC
 		perm.dir = std::move(name);
 		perm.can_create = false;
 		perm.mode = content_permission::check_mode::game_data;
+		// The folder is there and it is this title's game data, so the permit that follows must hand back
+		// its paths. Without this the permit answers CELL_OK with empty strings, because the permit after
+		// the type-3 check resets the permission state.
+		perm.exists = true;
 		return not_an_error(CELL_GAME_RET_NONE);
 	}
 
