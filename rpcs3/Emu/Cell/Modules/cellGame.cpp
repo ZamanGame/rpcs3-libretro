@@ -922,6 +922,20 @@ error_code cellGameDataCheck(u32 type, vm::cptr<char> dirName, vm::ptr<CellGameC
 
 	auto [sfo, psf_error] = psf::load(vfs::get(dir + "/PARAM.SFO"));
 
+	// A game-data folder (CATEGORY='GD') is not an HDD install, but answering the HDD check with an error
+	// made the guest show "Game data is corrupt" and the cellGameContentPermit right after it fail with
+	// 0x8002cb22 (WWE 2K17, BLUS31599, 2026-12-09). Answer the way the console does: "no data", the same
+	// non-error the guest accepted on the first run when the folder did not exist yet. The permission
+	// state is left the way a successful check leaves it, and the lock is not cancelled, so the permit
+	// that follows keeps working. Every other type and category keeps its old answer.
+	if (type == CELL_GAME_GAMETYPE_HDD && !sfo.empty() && psf::get_string(sfo, "CATEGORY") == "GD"sv)
+	{
+		perm.dir = std::move(name);
+		perm.can_create = false;
+		perm.mode = content_permission::check_mode::game_data;
+		return not_an_error(CELL_GAME_RET_NONE);
+	}
+
 	if (const std::string_view cat = psf::get_string(sfo, "CATEGORY"); [&]()
 	{
 		switch (type)
