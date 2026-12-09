@@ -926,7 +926,12 @@ error_code cellGameDataCheck(u32 type, vm::cptr<char> dirName, vm::ptr<CellGameC
 	{
 		switch (type)
 		{
-		case CELL_GAME_GAMETYPE_HDD: return !psf::is_cat_hdd(cat);
+		// The game-data folder this core creates carries CATEGORY='GD': cellGameCreateGameData writes that
+		// template itself (matching the console), so the HDD check has to accept GD too. Without this the
+		// guest reads its own data folder as broken on the next launch - WWE 2K17 (BLUS31599) calls
+		// cellGameDataCheck(type=2, "BLUS31599") and gets 0x8002cb04/0x8002cb05 with CATEGORY='GD',
+		// then cellGameContentPermit fails with 0x8002cb22 and the game shows "Game data is corrupt".
+		case CELL_GAME_GAMETYPE_HDD: return cat != "GD"sv && !psf::is_cat_hdd(cat);
 		case CELL_GAME_GAMETYPE_GAMEDATA: return cat != "GD"sv;
 		case CELL_GAME_GAMETYPE_DISC: return cat != "DG"sv;
 		default: fmt::throw_exception("Unreachable");
