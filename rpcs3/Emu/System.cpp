@@ -1745,6 +1745,14 @@ game_boot_result Emulator::Load(const std::string& title_id, bool is_disc_patch,
 		m_title_id = std::string(psf::get_string(_psf, "TITLE_ID"));
 		m_cat = std::string(psf::get_string(_psf, "CATEGORY"));
 
+		// ZamanGames: WWE 2K17 (BLUS31599) draws wrestlers and part of the crowd with red blotches unless the
+		// RSX writes its colour buffers. The console always does, so the correct value is a default here in the
+		// core - no per-game file, no user option - and only for this serial, so nothing else changes speed.
+		if (m_title_id == "BLUS31599")
+		{
+			g_cfg.video.write_color_buffers.set(true);
+		}
+
 		const auto version_app  = psf::get_string(_psf, "APP_VER", "Unknown");
 		const auto version_disc = psf::get_string(_psf, "VERSION", "Unknown");
 		m_app_version           = version_app == "Unknown" ? version_disc : version_app;
